@@ -1,0 +1,1638 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>WordFlow — Free Word Counter</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&family=DM+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet" />
+
+<style>
+/* ════════════════════════════════════════
+   CSS CUSTOM PROPERTIES — THEME SYSTEM
+═══════════════════════════════════════ */
+:root {
+  --bg-base:       #f0f2f7;
+  --bg-surface:    rgba(255,255,255,0.72);
+  --bg-glass:      rgba(255,255,255,0.55);
+  --bg-card:       rgba(255,255,255,0.80);
+  --border:        rgba(200,205,220,0.60);
+  --border-focus:  rgba(99,102,241,0.55);
+  --text-primary:  #0f1117;
+  --text-secondary:#5a6076;
+  --text-muted:    #9aa0b8;
+  --accent-start:  #6366f1;
+  --accent-end:    #a855f7;
+  --accent-warm:   #f59e0b;
+  --accent-teal:   #14b8a6;
+  --accent-rose:   #f43f5e;
+  --accent-blue:   #3b82f6;
+  --shadow-sm:     0 2px 8px rgba(15,17,23,0.06);
+  --shadow-md:     0 8px 32px rgba(15,17,23,0.10);
+  --shadow-lg:     0 20px 60px rgba(15,17,23,0.14);
+  --shadow-glow:   0 0 0 3px rgba(99,102,241,0.18);
+  --radius-sm:     8px;
+  --radius-md:     14px;
+  --radius-lg:     20px;
+  --radius-xl:     28px;
+  --noise: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+  --transition: 0.32s cubic-bezier(.4,0,.2,1);
+}
+
+[data-theme="dark"] {
+  --bg-base:       #0c0e14;
+  --bg-surface:    rgba(20,23,35,0.80);
+  --bg-glass:      rgba(22,26,40,0.65);
+  --bg-card:       rgba(24,28,42,0.90);
+  --border:        rgba(255,255,255,0.07);
+  --border-focus:  rgba(99,102,241,0.50);
+  --text-primary:  #edf0f9;
+  --text-secondary:#8892b0;
+  --text-muted:    #4a5270;
+  --shadow-sm:     0 2px 8px rgba(0,0,0,0.30);
+  --shadow-md:     0 8px 32px rgba(0,0,0,0.45);
+  --shadow-lg:     0 20px 60px rgba(0,0,0,0.60);
+  --shadow-glow:   0 0 0 3px rgba(99,102,241,0.25);
+}
+
+/* ════════════════════════════════════════
+   RESET & BASE
+═══════════════════════════════════════ */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html { scroll-behavior: smooth; }
+
+body {
+  font-family: 'DM Sans', sans-serif;
+  background: var(--bg-base);
+  color: var(--text-primary);
+  min-height: 100vh;
+  line-height: 1.6;
+  transition: background var(--transition), color var(--transition);
+  overflow-x: hidden;
+}
+
+/* Mesh gradient background */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -2;
+  background:
+    radial-gradient(ellipse 80% 50% at 20% -10%, rgba(99,102,241,0.12) 0%, transparent 60%),
+    radial-gradient(ellipse 60% 40% at 80% 110%, rgba(168,85,247,0.10) 0%, transparent 60%),
+    radial-gradient(ellipse 50% 60% at 50% 50%, rgba(20,184,166,0.05) 0%, transparent 70%),
+    var(--bg-base);
+  transition: var(--transition);
+}
+
+[data-theme="dark"] body::before {
+  background:
+    radial-gradient(ellipse 80% 50% at 20% -10%, rgba(99,102,241,0.18) 0%, transparent 60%),
+    radial-gradient(ellipse 60% 40% at 80% 110%, rgba(168,85,247,0.14) 0%, transparent 60%),
+    radial-gradient(ellipse 50% 60% at 50% 50%, rgba(14,184,166,0.08) 0%, transparent 70%),
+    var(--bg-base);
+}
+
+/* ════════════════════════════════════════
+   STICKY HEADER
+═══════════════════════════════════════ */
+.header {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  background: var(--bg-glass);
+  border-bottom: 1px solid var(--border);
+  transition: background var(--transition), border-color var(--transition);
+}
+
+.header-inner {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 0 32px;
+  height: 64px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.logo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-decoration: none;
+}
+
+.logo-icon {
+  width: 36px; height: 36px;
+  background: linear-gradient(135deg, var(--accent-start), var(--accent-end));
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 4px 14px rgba(99,102,241,0.40);
+  flex-shrink: 0;
+}
+
+.logo-icon svg { width: 18px; height: 18px; color: #fff; }
+
+.logo-text {
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  letter-spacing: -0.02em;
+  transition: color var(--transition);
+}
+
+.logo-text span {
+  background: linear-gradient(135deg, var(--accent-start), var(--accent-end));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.header-badge {
+  font-size: 0.65rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #fff;
+  background: linear-gradient(135deg, var(--accent-start), var(--accent-end));
+  padding: 3px 8px;
+  border-radius: 20px;
+}
+
+.header-right { display: flex; align-items: center; gap: 12px; }
+
+.live-indicator {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--text-secondary);
+}
+
+.live-dot {
+  width: 7px; height: 7px;
+  border-radius: 50%;
+  background: #22c55e;
+  box-shadow: 0 0 0 3px rgba(34,197,94,0.20);
+  animation: livePulse 2s ease-in-out infinite;
+}
+
+@keyframes livePulse {
+  0%,100% { box-shadow: 0 0 0 3px rgba(34,197,94,0.20); }
+  50%      { box-shadow: 0 0 0 6px rgba(34,197,94,0.08); }
+}
+
+/* Dark mode toggle */
+.theme-toggle {
+  width: 44px; height: 24px;
+  border: none;
+  background: var(--border);
+  border-radius: 12px;
+  cursor: pointer;
+  position: relative;
+  transition: background var(--transition);
+  flex-shrink: 0;
+}
+
+.theme-toggle::after {
+  content: '';
+  position: absolute;
+  top: 3px; left: 3px;
+  width: 18px; height: 18px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: var(--shadow-sm);
+  transition: transform var(--transition), background var(--transition);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+[data-theme="dark"] .theme-toggle {
+  background: linear-gradient(135deg, var(--accent-start), var(--accent-end));
+}
+
+[data-theme="dark"] .theme-toggle::after {
+  transform: translateX(20px);
+  background: #1e2030;
+}
+
+.theme-label {
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: var(--text-secondary);
+  transition: color var(--transition);
+  white-space: nowrap;
+}
+
+/* ════════════════════════════════════════
+   HERO SECTION
+═══════════════════════════════════════ */
+.hero {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 40px 32px 8px;
+  text-align: center;
+}
+
+.hero-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent-start);
+  background: rgba(99,102,241,0.10);
+  border: 1px solid rgba(99,102,241,0.20);
+  padding: 5px 14px;
+  border-radius: 20px;
+  margin-bottom: 16px;
+}
+
+.hero h1 {
+  font-family: 'Instrument Serif', Georgia, serif;
+  font-size: clamp(2rem, 5vw, 3.4rem);
+  font-weight: 400;
+  letter-spacing: -0.03em;
+  line-height: 1.15;
+  color: var(--text-primary);
+  transition: color var(--transition);
+  margin-bottom: 12px;
+}
+
+.hero h1 em {
+  font-style: italic;
+  background: linear-gradient(135deg, var(--accent-start) 0%, var(--accent-end) 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.hero-sub {
+  font-size: 1rem;
+  color: var(--text-secondary);
+  max-width: 480px;
+  margin: 0 auto 0;
+  transition: color var(--transition);
+}
+
+/* ════════════════════════════════════════
+   MAIN LAYOUT
+═══════════════════════════════════════ */
+.main {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 28px 32px 60px;
+  display: grid;
+  grid-template-columns: 1fr 340px;
+  gap: 24px;
+  align-items: start;
+}
+
+/* ════════════════════════════════════════
+   EDITOR PANEL (LEFT)
+═══════════════════════════════════════ */
+.editor-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  position: sticky;
+  top: 84px;
+}
+
+.editor-wrap {
+  position: relative;
+  background: var(--bg-card);
+  border-radius: var(--radius-xl);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-md);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  transition: box-shadow var(--transition), border-color var(--transition), background var(--transition);
+  overflow: hidden;
+}
+
+.editor-wrap::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--noise);
+  opacity: 0.5;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.editor-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 18px 0;
+  position: relative;
+  z-index: 1;
+}
+
+.editor-dots {
+  display: flex;
+  gap: 6px;
+}
+.editor-dots span {
+  width: 10px; height: 10px;
+  border-radius: 50%;
+}
+.editor-dots span:nth-child(1) { background: #ff5f57; }
+.editor-dots span:nth-child(2) { background: #febc2e; }
+.editor-dots span:nth-child(3) { background: #28c840; }
+
+.editor-label {
+  font-size: 0.72rem;
+  font-weight: 500;
+  color: var(--text-muted);
+  font-family: 'DM Mono', monospace;
+  letter-spacing: 0.04em;
+}
+
+#main-textarea {
+  width: 100%;
+  min-height: 380px;
+  max-height: 520px;
+  background: transparent;
+  border: none;
+  outline: none;
+  resize: none;
+  font-family: 'DM Sans', sans-serif;
+  font-size: 1rem;
+  line-height: 1.75;
+  color: var(--text-primary);
+  padding: 18px 22px 20px;
+  position: relative;
+  z-index: 1;
+  transition: color var(--transition);
+  caret-color: var(--accent-start);
+  overflow-y: auto;
+}
+
+#main-textarea::placeholder {
+  color: var(--text-muted);
+  font-style: italic;
+}
+
+#main-textarea:focus { outline: none; }
+
+.editor-wrap:focus-within {
+  border-color: var(--border-focus);
+  box-shadow: var(--shadow-md), var(--shadow-glow);
+}
+
+/* Floating action buttons */
+.editor-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 18px 14px;
+  border-top: 1px solid var(--border);
+  position: relative;
+  z-index: 1;
+  background: transparent;
+  flex-wrap: wrap;
+}
+
+.action-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 16px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--bg-glass);
+  backdrop-filter: blur(8px);
+  color: var(--text-secondary);
+  font-size: 0.8rem;
+  font-weight: 600;
+  font-family: 'DM Sans', sans-serif;
+  cursor: pointer;
+  transition: all 0.22s ease;
+  letter-spacing: 0.01em;
+}
+
+.action-btn svg { width: 14px; height: 14px; flex-shrink: 0; }
+
+.action-btn:hover {
+  background: var(--bg-card);
+  color: var(--text-primary);
+  border-color: rgba(99,102,241,0.30);
+  box-shadow: var(--shadow-sm);
+  transform: translateY(-1px);
+}
+
+.action-btn:active { transform: translateY(0); }
+
+.action-btn.copy-btn:hover { color: var(--accent-blue); border-color: rgba(59,130,246,0.35); }
+.action-btn.clear-btn:hover { color: var(--accent-rose); border-color: rgba(244,63,94,0.35); }
+.action-btn.download-btn:hover { color: #22c55e; border-color: rgba(34,197,94,0.35); }
+.action-btn.speak-btn:hover { color: var(--accent-warm); border-color: rgba(245,158,11,0.35); }
+
+.char-counter {
+  margin-left: auto;
+  font-size: 0.75rem;
+  font-family: 'DM Mono', monospace;
+  color: var(--text-muted);
+  transition: color var(--transition);
+}
+
+/* ════════════════════════════════════════
+   RIGHT PANEL — ANALYTICS
+═══════════════════════════════════════ */
+.analytics-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+/* ── Stat Cards ── */
+.cards-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.stat-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 18px 16px 16px;
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  box-shadow: var(--shadow-sm);
+  cursor: default;
+  transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease, background var(--transition);
+  position: relative;
+  overflow: hidden;
+}
+
+.stat-card::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(135deg, rgba(255,255,255,0.06) 0%, transparent 60%);
+  pointer-events: none;
+}
+
+.stat-card:hover {
+  transform: translateY(-3px) scale(1.015);
+  box-shadow: var(--shadow-md);
+  border-color: rgba(99,102,241,0.20);
+}
+
+.stat-icon {
+  width: 36px; height: 36px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 12px;
+}
+
+.stat-icon svg { width: 17px; height: 17px; }
+
+.stat-card.words   .stat-icon { background: rgba(99,102,241,0.14); color: var(--accent-start); }
+.stat-card.chars   .stat-icon { background: rgba(59,130,246,0.14); color: var(--accent-blue); }
+.stat-card.sents   .stat-icon { background: rgba(20,184,166,0.14); color: var(--accent-teal); }
+.stat-card.reading .stat-icon { background: rgba(245,158,11,0.14); color: var(--accent-warm); }
+.stat-card.paras   .stat-icon { background: rgba(168,85,247,0.14); color: var(--accent-end); }
+.stat-card.unique  .stat-icon { background: rgba(244,63,94,0.14);  color: var(--accent-rose); }
+
+.stat-number {
+  font-family: 'DM Mono', monospace;
+  font-size: 1.9rem;
+  font-weight: 500;
+  letter-spacing: -0.03em;
+  color: var(--text-primary);
+  line-height: 1;
+  transition: color var(--transition);
+  min-height: 1.9rem;
+}
+
+.stat-label {
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  margin-top: 5px;
+  transition: color var(--transition);
+}
+
+/* Wide card for reading time */
+.stat-card.reading { grid-column: span 2; display: flex; align-items: center; gap: 14px; }
+.stat-card.reading .stat-icon { margin-bottom: 0; flex-shrink: 0; }
+.stat-card.reading .stat-body { flex: 1; }
+.stat-card.reading .stat-number { font-size: 1.55rem; }
+
+/* ── Keyword Density ── */
+.panel-section {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 18px;
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  box-shadow: var(--shadow-sm);
+  transition: background var(--transition), border-color var(--transition);
+}
+
+.section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 14px;
+}
+
+.section-title {
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  transition: color var(--transition);
+}
+
+.section-title svg { width: 13px; height: 13px; color: var(--accent-start); }
+
+.keyword-list { display: flex; flex-direction: column; gap: 8px; }
+
+.keyword-item {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  gap: 8px;
+  align-items: center;
+}
+
+.keyword-word {
+  font-size: 0.82rem;
+  font-weight: 500;
+  color: var(--text-primary);
+  font-family: 'DM Mono', monospace;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: color var(--transition);
+}
+
+.keyword-bar-wrap {
+  height: 4px;
+  border-radius: 4px;
+  background: var(--border);
+  overflow: hidden;
+  grid-column: 1 / -1;
+  margin-top: -4px;
+}
+
+.keyword-bar {
+  height: 100%;
+  border-radius: 4px;
+  background: linear-gradient(90deg, var(--accent-start), var(--accent-end));
+  transition: width 0.5s cubic-bezier(.4,0,.2,1);
+  width: 0%;
+}
+
+.keyword-count {
+  font-size: 0.72rem;
+  font-family: 'DM Mono', monospace;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.keyword-pct {
+  font-size: 0.68rem;
+  font-weight: 600;
+  color: var(--accent-start);
+  white-space: nowrap;
+}
+
+.empty-state {
+  text-align: center;
+  padding: 16px 0;
+  color: var(--text-muted);
+  font-size: 0.82rem;
+  font-style: italic;
+  transition: color var(--transition);
+}
+
+/* ── Readability Score ── */
+.readability-wrap {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.readability-ring {
+  flex-shrink: 0;
+  position: relative;
+  width: 70px; height: 70px;
+}
+
+.readability-ring svg { transform: rotate(-90deg); }
+
+.ring-bg { fill: none; stroke: var(--border); stroke-width: 6; }
+.ring-fill {
+  fill: none;
+  stroke-width: 6;
+  stroke-linecap: round;
+  stroke: url(#ring-grad);
+  stroke-dasharray: 170;
+  stroke-dashoffset: 170;
+  transition: stroke-dashoffset 0.7s cubic-bezier(.4,0,.2,1);
+}
+
+.ring-center {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: 'DM Mono', monospace;
+  font-size: 1rem;
+  font-weight: 500;
+  color: var(--text-primary);
+  transition: color var(--transition);
+}
+
+.readability-info { flex: 1; }
+
+.readability-grade {
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  margin-bottom: 2px;
+  transition: color var(--transition);
+}
+
+.readability-desc {
+  font-size: 0.76rem;
+  color: var(--text-secondary);
+  line-height: 1.4;
+  transition: color var(--transition);
+}
+
+/* ── Progress Bars ── */
+.progress-section { display: flex; flex-direction: column; gap: 10px; }
+
+.progress-row {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.progress-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.progress-label {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  transition: color var(--transition);
+}
+
+.progress-val {
+  font-size: 0.72rem;
+  font-family: 'DM Mono', monospace;
+  color: var(--text-muted);
+  transition: color var(--transition);
+}
+
+.progress-track {
+  height: 5px;
+  border-radius: 5px;
+  background: var(--border);
+  overflow: hidden;
+}
+
+.progress-fill {
+  height: 100%;
+  border-radius: 5px;
+  transition: width 0.5s cubic-bezier(.4,0,.2,1);
+  width: 0%;
+}
+
+.pf-blue   { background: linear-gradient(90deg, #3b82f6, #6366f1); }
+.pf-teal   { background: linear-gradient(90deg, #14b8a6, #06b6d4); }
+.pf-rose   { background: linear-gradient(90deg, #f43f5e, #ec4899); }
+.pf-amber  { background: linear-gradient(90deg, #f59e0b, #f97316); }
+
+/* ════════════════════════════════════════
+   TOAST NOTIFICATION
+═══════════════════════════════════════ */
+.toast-container {
+  position: fixed;
+  bottom: 28px;
+  right: 28px;
+  z-index: 9999;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  pointer-events: none;
+}
+
+.toast {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 13px 18px;
+  border-radius: var(--radius-md);
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-lg);
+  backdrop-filter: blur(20px);
+  font-size: 0.85rem;
+  font-weight: 500;
+  color: var(--text-primary);
+  transform: translateX(120%) scale(0.92);
+  opacity: 0;
+  transition: all 0.4s cubic-bezier(.34,1.56,.64,1);
+  pointer-events: auto;
+  min-width: 200px;
+  max-width: 300px;
+}
+
+.toast.show {
+  transform: translateX(0) scale(1);
+  opacity: 1;
+}
+
+.toast-icon {
+  width: 22px; height: 22px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.toast.success .toast-icon { background: rgba(34,197,94,0.15); color: #22c55e; }
+.toast.error   .toast-icon { background: rgba(244,63,94,0.15);  color: #f43f5e; }
+.toast.info    .toast-icon { background: rgba(99,102,241,0.15); color: #6366f1; }
+
+.toast-icon svg { width: 13px; height: 13px; }
+
+/* ════════════════════════════════════════
+   SEARCH & HIGHLIGHT
+═══════════════════════════════════════ */
+.search-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.search-input {
+  width: 100%;
+  padding: 9px 14px 9px 36px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--bg-glass);
+  color: var(--text-primary);
+  font-size: 0.82rem;
+  font-family: 'DM Sans', sans-serif;
+  outline: none;
+  transition: all 0.22s ease;
+  backdrop-filter: blur(8px);
+}
+
+.search-input:focus {
+  border-color: var(--border-focus);
+  box-shadow: var(--shadow-glow);
+}
+
+.search-icon {
+  position: absolute;
+  left: 11px;
+  color: var(--text-muted);
+  width: 14px; height: 14px;
+  pointer-events: none;
+}
+
+/* ════════════════════════════════════════
+   CASE TOOLS
+═══════════════════════════════════════ */
+.case-btns {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+
+.case-btn {
+  padding: 7px 4px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--bg-glass);
+  color: var(--text-secondary);
+  font-size: 0.7rem;
+  font-weight: 600;
+  font-family: 'DM Sans', sans-serif;
+  cursor: pointer;
+  transition: all 0.18s ease;
+  text-align: center;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
+.case-btn:hover {
+  background: linear-gradient(135deg, var(--accent-start), var(--accent-end));
+  color: #fff;
+  border-color: transparent;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(99,102,241,0.30);
+}
+
+/* ════════════════════════════════════════
+   RESPONSIVE
+═══════════════════════════════════════ */
+@media (max-width: 900px) {
+  .main { grid-template-columns: 1fr; padding: 20px 20px 60px; }
+  .editor-panel { position: static; }
+  .header-inner { padding: 0 20px; }
+  .hero { padding: 28px 20px 6px; }
+}
+
+@media (max-width: 480px) {
+  .cards-grid { grid-template-columns: 1fr 1fr; }
+  .stat-card.reading { grid-column: span 2; }
+  .header-right .live-indicator { display: none; }
+  .hero h1 { font-size: 1.8rem; }
+  #main-textarea { min-height: 260px; }
+  .action-btn span { display: none; }
+  .action-btn { padding: 8px 10px; }
+}
+
+/* ════════════════════════════════════════
+   SCROLLBAR
+═══════════════════════════════════════ */
+::-webkit-scrollbar { width: 5px; height: 5px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 10px; }
+::-webkit-scrollbar-thumb:hover { background: var(--text-muted); }
+
+/* ════════════════════════════════════════
+   ANIMATIONS
+═══════════════════════════════════════ */
+@keyframes fadeSlideUp {
+  from { opacity: 0; transform: translateY(16px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.main, .hero { animation: fadeSlideUp 0.55s ease both; }
+.hero { animation-delay: 0.05s; }
+.main { animation-delay: 0.12s; }
+
+.stat-card { animation: fadeSlideUp 0.5s ease both; }
+.stat-card:nth-child(1) { animation-delay: 0.15s; }
+.stat-card:nth-child(2) { animation-delay: 0.20s; }
+.stat-card:nth-child(3) { animation-delay: 0.25s; }
+.stat-card:nth-child(4) { animation-delay: 0.30s; }
+.stat-card:nth-child(5) { animation-delay: 0.35s; }
+.stat-card:nth-child(6) { animation-delay: 0.40s; }
+
+/* Number flip animation */
+@keyframes numFlip {
+  0%   { opacity: 0; transform: translateY(-6px); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+
+.num-animate { animation: numFlip 0.25s ease both; }
+</style>
+</head>
+<body>
+
+<!-- ════════════ HEADER ════════════ -->
+<header class="header">
+  <div class="header-inner">
+    <a class="logo" href="#">
+      <div class="logo-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M4 7h16M4 12h10M4 17h6"/>
+        </svg>
+      </div>
+      <span class="logo-text">Word<span>Flow</span></span>
+      <span class="header-badge">Free</span>
+    </a>
+
+    <div class="header-right">
+      <div class="live-indicator">
+        <span class="live-dot"></span>
+        Live Analysis
+      </div>
+      <span class="theme-label" id="theme-label">Light</span>
+      <button class="theme-toggle" id="theme-toggle" aria-label="Toggle dark mode" title="Toggle dark mode"></button>
+    </div>
+  </div>
+</header>
+
+<!-- ════════════ HERO ════════════ -->
+<section class="hero">
+  <div class="hero-tag">
+    <svg width="10" height="10" viewBox="0 0 10 10"><circle cx="5" cy="5" r="4" fill="currentColor"/></svg>
+    Instant Analysis
+  </div>
+  <h1>Count every word,<br><em>craft every idea.</em></h1>
+  <p class="hero-sub">Paste or type your text below — get real-time stats, readability scores, and writing insights.</p>
+</section>
+
+<!-- ════════════ MAIN ════════════ -->
+<main class="main">
+
+  <!-- LEFT: EDITOR -->
+  <div class="editor-panel">
+    <div class="editor-wrap">
+      <div class="editor-topbar">
+        <div class="editor-dots">
+          <span></span><span></span><span></span>
+        </div>
+        <span class="editor-label">document.txt — WordFlow Editor</span>
+      </div>
+      <textarea
+        id="main-textarea"
+        placeholder="Start typing or paste your content here… ✍️
+
+Your writing deserves great analytics. WordFlow counts words, sentences, paragraphs, estimates reading time, and shows you keyword density — all in real time."
+        spellcheck="true"
+        autocorrect="on"
+      ></textarea>
+      <div class="editor-actions">
+        <button class="action-btn copy-btn" id="copy-btn" title="Copy all text">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+          <span>Copy</span>
+        </button>
+        <button class="action-btn clear-btn" id="clear-btn" title="Clear all text">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/></svg>
+          <span>Clear</span>
+        </button>
+        <button class="action-btn download-btn" id="download-btn" title="Download as .txt">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          <span>Download</span>
+        </button>
+        <button class="action-btn speak-btn" id="speak-btn" title="Read aloud">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+          <span>Read Aloud</span>
+        </button>
+        <span class="char-counter" id="char-limit">0 / ∞</span>
+      </div>
+    </div>
+
+    <!-- Find word in text -->
+    <div class="panel-section">
+      <div class="section-head">
+        <span class="section-title">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          Find &amp; Replace
+        </span>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <div class="search-wrap" style="flex:1;min-width:120px;">
+          <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <input class="search-input" id="find-input" placeholder="Find word…" type="text" />
+        </div>
+        <div class="search-wrap" style="flex:1;min-width:120px;">
+          <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5l3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+          <input class="search-input" id="replace-input" placeholder="Replace with…" type="text" />
+        </div>
+        <button class="action-btn" id="replace-btn" style="flex-shrink:0;">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="14" height="14"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 .49-3.39"/></svg>
+          <span>Replace All</span>
+        </button>
+      </div>
+      <p id="find-result" style="font-size:0.75rem;color:var(--text-muted);margin-top:8px;min-height:1.2em;transition:color var(--transition)"></p>
+    </div>
+
+    <!-- Case tools -->
+    <div class="panel-section">
+      <div class="section-head">
+        <span class="section-title">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 7 4 4 20 4 20 7"/><line x1="9" y1="20" x2="15" y2="20"/><line x1="12" y1="4" x2="12" y2="20"/></svg>
+          Text Transformer
+        </span>
+      </div>
+      <div class="case-btns">
+        <button class="case-btn" data-case="upper">UPPERCASE</button>
+        <button class="case-btn" data-case="lower">lowercase</button>
+        <button class="case-btn" data-case="title">Title Case</button>
+        <button class="case-btn" data-case="sentence">Sentence</button>
+        <button class="case-btn" data-case="camel">camelCase</button>
+        <button class="case-btn" data-case="reverse">esreveR</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- RIGHT: ANALYTICS -->
+  <aside class="analytics-panel">
+
+    <!-- Stat Cards -->
+    <div class="cards-grid">
+
+      <div class="stat-card words">
+        <div class="stat-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M4 12h16M4 17h10"/></svg>
+        </div>
+        <div class="stat-number" id="word-count">0</div>
+        <div class="stat-label">Words</div>
+      </div>
+
+      <div class="stat-card chars">
+        <div class="stat-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><polyline points="13 2 13 9 20 9"/></svg>
+        </div>
+        <div class="stat-number" id="char-count">0</div>
+        <div class="stat-label">Characters</div>
+      </div>
+
+      <div class="stat-card sents">
+        <div class="stat-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+        </div>
+        <div class="stat-number" id="sent-count">0</div>
+        <div class="stat-label">Sentences</div>
+      </div>
+
+      <div class="stat-card paras">
+        <div class="stat-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+        </div>
+        <div class="stat-number" id="para-count">0</div>
+        <div class="stat-label">Paragraphs</div>
+      </div>
+
+      <div class="stat-card unique">
+        <div class="stat-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+        </div>
+        <div class="stat-number" id="unique-count">0</div>
+        <div class="stat-label">Unique Words</div>
+      </div>
+
+      <div class="stat-card reading" style="grid-column: span 2">
+        <div class="stat-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+        </div>
+        <div class="stat-body">
+          <div class="stat-number" id="read-time">0 sec</div>
+          <div class="stat-label">Reading Time <span style="text-transform:none;font-weight:400;color:var(--text-muted)">@ 238 wpm</span></div>
+        </div>
+        <div style="text-align:right;flex-shrink:0;">
+          <div class="stat-number" id="speak-time" style="font-size:1.1rem;">0 sec</div>
+          <div class="stat-label">Speaking Time</div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Readability Score -->
+    <div class="panel-section">
+      <div class="section-head">
+        <span class="section-title">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+          Readability
+        </span>
+      </div>
+      <div class="readability-wrap">
+        <div class="readability-ring">
+          <svg viewBox="0 0 70 70" width="70" height="70">
+            <defs>
+              <linearGradient id="ring-grad" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="#6366f1"/>
+                <stop offset="100%" stop-color="#a855f7"/>
+              </linearGradient>
+            </defs>
+            <circle class="ring-bg" cx="35" cy="35" r="27"/>
+            <circle class="ring-fill" id="ring-fill" cx="35" cy="35" r="27"/>
+          </svg>
+          <div class="ring-center" id="readability-score">—</div>
+        </div>
+        <div class="readability-info">
+          <div class="readability-grade" id="readability-grade">No Text</div>
+          <div class="readability-desc" id="readability-desc">Start typing to see your Flesch Reading Ease score.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Writing Density -->
+    <div class="panel-section">
+      <div class="section-head">
+        <span class="section-title">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+          Writing Density
+        </span>
+      </div>
+      <div class="progress-section">
+        <div class="progress-row">
+          <div class="progress-meta">
+            <span class="progress-label">Avg. Word Length</span>
+            <span class="progress-val" id="avg-word-len">—</span>
+          </div>
+          <div class="progress-track"><div class="progress-fill pf-blue" id="pb-word-len"></div></div>
+        </div>
+        <div class="progress-row">
+          <div class="progress-meta">
+            <span class="progress-label">Avg. Sentence Length</span>
+            <span class="progress-val" id="avg-sent-len">—</span>
+          </div>
+          <div class="progress-track"><div class="progress-fill pf-teal" id="pb-sent-len"></div></div>
+        </div>
+        <div class="progress-row">
+          <div class="progress-meta">
+            <span class="progress-label">Vocabulary Richness</span>
+            <span class="progress-val" id="vocab-rich">—</span>
+          </div>
+          <div class="progress-track"><div class="progress-fill pf-rose" id="pb-vocab"></div></div>
+        </div>
+        <div class="progress-row">
+          <div class="progress-meta">
+            <span class="progress-label">Char Density (no spaces)</span>
+            <span class="progress-val" id="char-dens">—</span>
+          </div>
+          <div class="progress-track"><div class="progress-fill pf-amber" id="pb-density"></div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Keyword Density -->
+    <div class="panel-section">
+      <div class="section-head">
+        <span class="section-title">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>
+          Top Keywords
+        </span>
+        <span id="kw-word-total" style="font-size:0.7rem;color:var(--text-muted);font-family:'DM Mono',monospace;"></span>
+      </div>
+      <div class="keyword-list" id="keyword-list">
+        <p class="empty-state">No text yet — start writing!</p>
+      </div>
+    </div>
+
+  </aside>
+</main>
+
+<!-- Toast Container -->
+<div class="toast-container" id="toast-container"></div>
+
+<!-- ════════════ JAVASCRIPT ════════════ -->
+<script>
+/* ──────────────────────────────────────
+   ELEMENTS
+────────────────────────────────────── */
+const textarea    = document.getElementById('main-textarea');
+const themeToggle = document.getElementById('theme-toggle');
+const themeLabel  = document.getElementById('theme-label');
+
+// Stat els
+const elWords   = document.getElementById('word-count');
+const elChars   = document.getElementById('char-count');
+const elSents   = document.getElementById('sent-count');
+const elParas   = document.getElementById('para-count');
+const elUnique  = document.getElementById('unique-count');
+const elRead    = document.getElementById('read-time');
+const elSpeak   = document.getElementById('speak-time');
+const elCharLim = document.getElementById('char-limit');
+
+// Readability
+const elRingFill       = document.getElementById('ring-fill');
+const elReadScore      = document.getElementById('readability-score');
+const elReadGrade      = document.getElementById('readability-grade');
+const elReadDesc       = document.getElementById('readability-desc');
+
+// Writing density
+const elAvgWordLen = document.getElementById('avg-word-len');
+const elAvgSentLen = document.getElementById('avg-sent-len');
+const elVocabRich  = document.getElementById('vocab-rich');
+const elCharDens   = document.getElementById('char-dens');
+const pbWordLen    = document.getElementById('pb-word-len');
+const pbSentLen    = document.getElementById('pb-sent-len');
+const pbVocab      = document.getElementById('pb-vocab');
+const pbDensity    = document.getElementById('pb-density');
+
+// Keywords
+const elKwList    = document.getElementById('keyword-list');
+const elKwTotal   = document.getElementById('kw-word-total');
+
+// Actions
+const copyBtn     = document.getElementById('copy-btn');
+const clearBtn    = document.getElementById('clear-btn');
+const downloadBtn = document.getElementById('download-btn');
+const speakBtn    = document.getElementById('speak-btn');
+
+// Find & Replace
+const findInput   = document.getElementById('find-input');
+const replaceInput= document.getElementById('replace-input');
+const replaceBtn  = document.getElementById('replace-btn');
+const findResult  = document.getElementById('find-result');
+
+// Case buttons
+const caseBtns    = document.querySelectorAll('.case-btn');
+
+/* ──────────────────────────────────────
+   THEME TOGGLE
+────────────────────────────────────── */
+let isDark = false;
+themeToggle.addEventListener('click', () => {
+  isDark = !isDark;
+  document.documentElement.setAttribute('data-theme', isDark ? 'dark' : 'light');
+  themeLabel.textContent = isDark ? 'Dark' : 'Light';
+});
+
+/* ──────────────────────────────────────
+   ANIMATED NUMBER UPDATE
+────────────────────────────────────── */
+function animateNumber(el, newVal) {
+  const current = el.textContent;
+  if (current === String(newVal)) return;
+  el.classList.remove('num-animate');
+  void el.offsetWidth; // reflow
+  el.textContent = newVal;
+  el.classList.add('num-animate');
+}
+
+/* ──────────────────────────────────────
+   CORE ANALYSIS
+────────────────────────────────────── */
+const STOP_WORDS = new Set([
+  'the','a','an','and','or','but','in','on','at','to','for','of','with',
+  'by','from','is','it','as','be','was','are','were','been','have','has',
+  'had','do','does','did','will','would','could','should','may','might',
+  'that','this','these','those','not','so','if','than','then','when',
+  'where','which','who','how','what','i','you','he','she','we','they',
+  'me','him','her','us','them','my','your','his','its','our','their',
+  'up','out','about','into','through','over','just','also','can','its'
+]);
+
+let analysisTimer = null;
+
+textarea.addEventListener('input', () => {
+  // Auto-resize
+  textarea.style.height = 'auto';
+  textarea.style.height = Math.min(textarea.scrollHeight, 520) + 'px';
+
+  clearTimeout(analysisTimer);
+  analysisTimer = setTimeout(runAnalysis, 120);
+});
+
+function runAnalysis() {
+  const text = textarea.value;
+
+  /* ----- Basic Counts ----- */
+  const words        = text.trim() === '' ? [] : text.trim().split(/\s+/).filter(w => w.length > 0);
+  const wordCount    = words.length;
+  const charCount    = text.length;
+  const charNoSpace  = text.replace(/\s/g, '').length;
+  const sentences    = text.trim() === '' ? [] : text.split(/[.!?]+/).filter(s => s.trim().length > 1);
+  const sentCount    = sentences.length;
+  const paragraphs   = text.trim() === '' ? [] : text.split(/\n{2,}/).filter(p => p.trim().length > 0);
+  const paraCount    = paragraphs.length;
+
+  /* ----- Unique words ----- */
+  const wordLower    = words.map(w => w.toLowerCase().replace(/[^a-z'-]/g,''));
+  const uniqueWords  = new Set(wordLower.filter(w => w.length > 0));
+  const uniqueCount  = uniqueWords.size;
+
+  /* ----- Reading / Speaking Time ----- */
+  const readMins  = wordCount / 238;
+  const speakMins = wordCount / 125;
+
+  function formatTime(mins) {
+    if (mins === 0) return '0 sec';
+    if (mins < 1) return Math.round(mins * 60) + ' sec';
+    const m = Math.floor(mins);
+    const s = Math.round((mins - m) * 60);
+    return s > 0 ? `${m}m ${s}s` : `${m} min`;
+  }
+
+  /* ----- Update Stats ----- */
+  animateNumber(elWords,  wordCount);
+  animateNumber(elChars,  charCount);
+  animateNumber(elSents,  sentCount);
+  animateNumber(elParas,  paraCount);
+  animateNumber(elUnique, uniqueCount);
+  elRead.textContent  = formatTime(readMins);
+  elSpeak.textContent = formatTime(speakMins);
+  elCharLim.textContent = charCount.toLocaleString() + ' chars';
+
+  /* ----- Writing Density ----- */
+  const avgWordLen = wordCount > 0
+    ? (words.reduce((acc,w) => acc + w.replace(/[^a-zA-Z]/g,'').length, 0) / wordCount).toFixed(1)
+    : '—';
+
+  const avgSentLen = sentCount > 0
+    ? (wordCount / sentCount).toFixed(1)
+    : '—';
+
+  const vocabRatio = wordCount > 0
+    ? ((uniqueCount / wordCount) * 100).toFixed(0) + '%'
+    : '—';
+
+  const charDensRatio = charCount > 0
+    ? ((charNoSpace / charCount) * 100).toFixed(0) + '%'
+    : '—';
+
+  elAvgWordLen.textContent = avgWordLen !== '—' ? avgWordLen + ' chars' : '—';
+  elAvgSentLen.textContent = avgSentLen !== '—' ? avgSentLen + ' words' : '—';
+  elVocabRich.textContent  = vocabRatio;
+  elCharDens.textContent   = charDensRatio;
+
+  // Progress bars (normalize to reasonable max)
+  pbWordLen.style.width  = wordCount > 0 ? Math.min((parseFloat(avgWordLen) / 10) * 100, 100) + '%' : '0%';
+  pbSentLen.style.width  = wordCount > 0 ? Math.min((parseFloat(avgSentLen) / 30) * 100, 100) + '%' : '0%';
+  pbVocab.style.width    = wordCount > 0 ? vocabRatio : '0%';
+  pbDensity.style.width  = charCount > 0 ? charDensRatio : '0%';
+
+  /* ----- Readability (Flesch Reading Ease) ----- */
+  updateReadability(wordCount, sentCount, words);
+
+  /* ----- Keywords ----- */
+  updateKeywords(wordLower, wordCount);
+
+  /* ----- Find highlight ----- */
+  updateFind();
+}
+
+/* ──────────────────────────────────────
+   READABILITY
+────────────────────────────────────── */
+function countSyllables(word) {
+  word = word.toLowerCase().replace(/[^a-z]/g, '');
+  if (word.length <= 2) return 1;
+  word = word.replace(/(?:[^laeiouy]es|ed|[^laeiouy]e)$/, '');
+  word = word.replace(/^y/, '');
+  const m = word.match(/[aeiouy]{1,2}/g);
+  return m ? m.length : 1;
+}
+
+function updateReadability(wordCount, sentCount, words) {
+  if (wordCount < 5 || sentCount === 0) {
+    elReadScore.textContent = '—';
+    elReadGrade.textContent = 'No Text';
+    elReadDesc.textContent  = 'Start typing to see your Flesch Reading Ease score.';
+    elRingFill.style.strokeDashoffset = '170';
+    return;
+  }
+
+  const syllableCount = words.reduce((acc, w) => acc + countSyllables(w), 0);
+  const fre = 206.835
+    - 1.015  * (wordCount / sentCount)
+    - 84.6   * (syllableCount / wordCount);
+
+  const score = Math.max(0, Math.min(100, Math.round(fre)));
+
+  // Ring: circumference = 2π×27 ≈ 169.6, offset to fill
+  const dashOffset = 170 - (score / 100) * 170;
+  elRingFill.style.strokeDashoffset = dashOffset.toFixed(1);
+  elReadScore.textContent = score;
+
+  let grade, desc;
+  if      (score >= 90) { grade = 'Very Easy';    desc = 'Very easy to read. Understood by an average 11-year-old student.'; }
+  else if (score >= 80) { grade = 'Easy';          desc = 'Easy to read. Conversational English for consumers.'; }
+  else if (score >= 70) { grade = 'Fairly Easy';   desc = 'Fairly easy to read. Plain English.'; }
+  else if (score >= 60) { grade = 'Standard';      desc = 'Easily understood by 13 to 15 year-old students.'; }
+  else if (score >= 50) { grade = 'Fairly Difficult'; desc = 'Fairly difficult to read.'; }
+  else if (score >= 30) { grade = 'Difficult';     desc = 'Difficult to read. Best understood by college graduates.'; }
+  else                  { grade = 'Very Confusing'; desc = 'Very difficult to read. Best understood by university graduates.'; }
+
+  elReadGrade.textContent = grade;
+  elReadDesc.textContent  = desc;
+}
+
+/* ──────────────────────────────────────
+   KEYWORD DENSITY
+────────────────────────────────────── */
+function updateKeywords(wordLower, totalWords) {
+  elKwTotal.textContent = totalWords > 0 ? totalWords + ' words' : '';
+
+  if (totalWords === 0) {
+    elKwList.innerHTML = '<p class="empty-state">No text yet — start writing!</p>';
+    return;
+  }
+
+  const freq = {};
+  wordLower.forEach(w => {
+    const clean = w.replace(/[^a-z'-]/g, '').replace(/^['-]|['-]$/g, '');
+    if (clean.length > 2 && !STOP_WORDS.has(clean)) {
+      freq[clean] = (freq[clean] || 0) + 1;
+    }
+  });
+
+  const sorted = Object.entries(freq)
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 7);
+
+  if (sorted.length === 0) {
+    elKwList.innerHTML = '<p class="empty-state">Only common words detected.</p>';
+    return;
+  }
+
+  const maxCount = sorted[0][1];
+
+  elKwList.innerHTML = sorted.map(([word, count]) => {
+    const pct = ((count / totalWords) * 100).toFixed(1);
+    const barW = ((count / maxCount) * 100).toFixed(0);
+    return `
+      <div class="keyword-item">
+        <span class="keyword-word">${word}</span>
+        <span class="keyword-count">${count}×</span>
+        <span class="keyword-pct">${pct}%</span>
+        <div class="keyword-bar-wrap">
+          <div class="keyword-bar" style="width:${barW}%"></div>
+        </div>
+      </div>`;
+  }).join('');
+}
+
+/* ──────────────────────────────────────
+   FIND & REPLACE
+────────────────────────────────────── */
+function updateFind() {
+  const term = findInput.value.trim();
+  if (!term) { findResult.textContent = ''; return; }
+  const text   = textarea.value;
+  const regex  = new RegExp(term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi');
+  const matches = text.match(regex);
+  const count  = matches ? matches.length : 0;
+  findResult.textContent = count > 0
+    ? `Found "${term}" ${count} time${count !== 1 ? 's' : ''}`
+    : `"${term}" not found`;
+  findResult.style.color = count > 0 ? 'var(--accent-teal)' : 'var(--accent-rose)';
+}
+
+findInput.addEventListener('input', updateFind);
+
+replaceBtn.addEventListener('click', () => {
+  const term    = findInput.value.trim();
+  const replace = replaceInput.value;
+  if (!term || !textarea.value) return;
+  const regex   = new RegExp(term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi');
+  const before  = textarea.value;
+  textarea.value = before.replace(regex, replace);
+  runAnalysis();
+  const diff = (before.match(regex) || []).length;
+  showToast(`Replaced ${diff} occurrence${diff !== 1 ? 's' : ''}`, 'success');
+  findResult.textContent = '';
+});
+
+/* ──────────────────────────────────────
+   ACTION BUTTONS
+────────────────────────────────────── */
+// Copy
+copyBtn.addEventListener('click', async () => {
+  if (!textarea.value) { showToast('Nothing to copy!', 'error'); return; }
+  try {
+    await navigator.clipboard.writeText(textarea.value);
+    showToast('Copied to clipboard!', 'success');
+  } catch {
+    // fallback
+    textarea.select();
+    document.execCommand('copy');
+    showToast('Copied!', 'success');
+  }
+});
+
+// Clear
+clearBtn.addEventListener('click', () => {
+  if (!textarea.value) return;
+  if (confirm('Clear all text? This cannot be undone.')) {
+    textarea.value = '';
+    textarea.style.height = 'auto';
+    runAnalysis();
+    showToast('Cleared!', 'info');
+  }
+});
+
+// Download
+downloadBtn.addEventListener('click', () => {
+  if (!textarea.value) { showToast('Nothing to download!', 'error'); return; }
+  const blob = new Blob([textarea.value], { type: 'text/plain' });
+  const url  = URL.createObjectURL(blob);
+  const a    = document.createElement('a');
+  a.href     = url;
+  a.download = 'wordflow-text-' + Date.now() + '.txt';
+  a.click();
+  URL.revokeObjectURL(url);
+  showToast('Download started!', 'success');
+});
+
+// Read Aloud (TTS)
+let speaking = false;
+speakBtn.addEventListener('click', () => {
+  if (!textarea.value) { showToast('Nothing to read!', 'error'); return; }
+
+  if (speaking) {
+    speechSynthesis.cancel();
+    speaking = false;
+    speakBtn.querySelector('span').textContent = 'Read Aloud';
+    return;
+  }
+
+  if (!('speechSynthesis' in window)) {
+    showToast('TTS not supported in your browser', 'error'); return;
+  }
+
+  const utt = new SpeechSynthesisUtterance(textarea.value);
+  utt.rate  = 1;
+  utt.pitch = 1;
+  utt.onend = () => {
+    speaking = false;
+    speakBtn.querySelector('span').textContent = 'Read Aloud';
+  };
+  speechSynthesis.speak(utt);
+  speaking = true;
+  speakBtn.querySelector('span').textContent = 'Stop';
+  showToast('Reading aloud…', 'info');
+});
+
+/* ──────────────────────────────────────
+   CASE TRANSFORMERS
+────────────────────────────────────── */
+caseBtns.forEach(btn => {
+  btn.addEventListener('click', () => {
+    if (!textarea.value) return;
+    const t = textarea.value;
+    switch (btn.dataset.case) {
+      case 'upper':
+        textarea.value = t.toUpperCase(); break;
+      case 'lower':
+        textarea.value = t.toLowerCase(); break;
+      case 'title':
+        textarea.value = t.replace(/\w\S*/g, w => w[0].toUpperCase() + w.slice(1).toLowerCase()); break;
+      case 'sentence':
+        textarea.value = t.toLowerCase().replace(/(^\s*\w|[.!?]\s*\w)/g, c => c.toUpperCase()); break;
+      case 'camel':
+        textarea.value = t.toLowerCase().replace(/[^a-zA-Z0-9]+(.)/g, (_,c) => c.toUpperCase()); break;
+      case 'reverse':
+        textarea.value = t.split('').reverse().join(''); break;
+    }
+    runAnalysis();
+    showToast('Text transformed!', 'success');
+  });
+});
+
+/* ──────────────────────────────────────
+   TOAST SYSTEM
+────────────────────────────────────── */
+const toastContainer = document.getElementById('toast-container');
+
+function showToast(message, type = 'success') {
+  const icons = {
+    success: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>`,
+    error:   `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>`,
+    info:    `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>`,
+  };
+
+  const toast = document.createElement('div');
+  toast.className = `toast ${type}`;
+  toast.innerHTML = `
+    <div class="toast-icon">${icons[type]}</div>
+    <span>${message}</span>
+  `;
+  toastContainer.appendChild(toast);
+
+  requestAnimationFrame(() => {
+    requestAnimationFrame(() => toast.classList.add('show'));
+  });
+
+  setTimeout(() => {
+    toast.classList.remove('show');
+    toast.addEventListener('transitionend', () => toast.remove());
+  }, 3000);
+}
+
+/* ──────────────────────────────────────
+   KEYBOARD SHORTCUT INFO
+────────────────────────────────────── */
+document.addEventListener('keydown', (e) => {
+  // Ctrl/Cmd + Shift + C → copy
+  if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key === 'C') {
+    e.preventDefault();
+    copyBtn.click();
+  }
+  // Ctrl/Cmd + Shift + X → clear
+  if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key === 'X') {
+    e.preventDefault();
+    clearBtn.click();
+  }
+});
+
+/* ──────────────────────────────────────
+   INIT
+────────────────────────────────────── */
+runAnalysis();
+</script>
+</body>
+</html>
